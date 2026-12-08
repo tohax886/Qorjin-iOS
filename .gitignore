@@ -1,0 +1,25 @@
+# XcodeGen 生成的工程（由 project.yml 生成，不进 git）
+*.xcodeproj/
+*.xcworkspace/
+
+# 编译产物
+build/
+DerivedData/
+.build/
+.swiftpm/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# 个人设置与系统文件
+xcuserdata/
+*.xcuserstate
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 签名材料绝不进 git
+*.p12
+*.mobileprovision
+*.cer
+AuthKey_*.p8

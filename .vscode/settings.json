@@ -1,0 +1,14 @@
+{
+  "files.eol": "\n",
+  "files.encoding": "utf8",
+  "editor.tabSize": 4,
+  "[yaml]": { "editor.tabSize": 2 },
+  "files.exclude": {
+    "**/.build": true,
+    "**/build": true,
+    "**/*.xcodeproj": true
+  },
+  "yaml.schemas": {
+    "https://json.schemastore.org/github-workflow.json": ".github/workflows/*.yml"
+  }
+}

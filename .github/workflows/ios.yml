@@ -1,0 +1,69 @@
+# 云端编译：每次推送都在 GitHub 的 macOS 机器上跑核心库测试，并编译模拟器版 App（不签名）
+name: iOS
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 选择 Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app && xcodebuild -version
+
+      - name: 核心库测试（键位映射、词语补全）
+        working-directory: Packages/QorjinCore
+        run: swift test
+
+      - name: 生成 Xcode 工程
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: 编译（iOS 模拟器，不签名）
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Qorjin.xcodeproj \
+            -scheme QorjinApp \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || (grep -E "error:|warning:" build.log | head -50; tail -100 build.log; exit 1)
+          grep -c "warning:" build.log || true
+
+      - name: 上传模拟器版 App
+        uses: actions/upload-artifact@v4
+        with:
+          name: QorjinApp-simulator
+          path: build/Build/Products/Debug-iphonesimulator/QorjinApp.app
+          retention-days: 14
+
+      # 没有开发者账号时用：未签名的真机包，在 Windows 上用 Sideloadly 等工具以免费 Apple ID 自签名安装
+      - name: 编译真机版（未签名）
+        run: |
+          xcodebuild build \
+            -project Qorjin.xcodeproj \
+            -scheme QorjinApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > build-device.log 2>&1 \
+            || (grep -E "error:" build-device.log | head -50; tail -100 build-device.log; exit 1)
+          mkdir -p ipa/Payload
+          cp -R build-device/Build/Products/Release-iphoneos/QorjinApp.app ipa/Payload/
+          (cd ipa && zip -qr ../Qorjin-unsigned.ipa Payload)
+          ls -la Qorjin-unsigned.ipa
+
+      - name: 上传真机未签名安装包
+        uses: actions/upload-artifact@v4
+        with:
+          name: Qorjin-unsigned-ipa
+          path: Qorjin-unsigned.ipa
+          retention-days: 14
